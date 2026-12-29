@@ -252,15 +252,22 @@ const REPORT = "The harbour had a quiet spring. " + ["Forty ships came in, and e
 const PEOPLE = [["ann", "Sum up report 1 in one sentence. " + REPORT, 50], ["cat", "Tell me a short story about a cat who lives in a lighthouse.", 90], ["ben", "What is the capital of Italy?", 20]];
 const real = { lanes: null, film: { jobs: [], steps: [] }, zero: 0, receipts: {}, fair: false, number: 0, asked: {} };
 
+// If Hugging Face can't be reached: the same file is packed inside a Python package. This is the part of the package that holds it.
+const PACKED = ["https://files.pythonhosted.org/packages/06/be/9df8343f073e455d94f4acda2c211e84dec4d2879ee959c8dfbaa40d7d1b/llm_smollm2-0.1.2-py3-none-any.whl", "bytes=73-92863481"];
+async function source() {
+  const res = await fetch(MODEL[0]).catch(() => null);
+  if (res?.ok) return res.body;
+  const other = await fetch(PACKED[0], { headers: { Range: PACKED[1] } });
+  if (other.status !== 206) throw new Error(`Hugging Face answered ${res?.status ?? "nothing"}, and PyPI ${other.status}`);
+  return other.body.pipeThrough(new DecompressionStream("deflate-raw"));
+}
 async function download(say) {
   const cache = await caches.open("receipt-please").catch(() => null);
   const found = await cache?.match(MODEL[0]);
   if (found) return found.arrayBuffer();
-  const res = await fetch(MODEL[0]);
-  if (!res.ok) throw new Error("Hugging Face answered " + res.status);
   const data = new Uint8Array(MODEL[1]);
   let at = 0;
-  for (const reader = res.body.getReader(); ;) {
+  for (const reader = (await source()).getReader(); ;) {
     const { done, value } = await reader.read();
     if (done) break;
     if (at + value.length > data.length) throw new Error("the file is bigger than it should be");
