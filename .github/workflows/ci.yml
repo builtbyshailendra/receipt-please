@@ -1,0 +1,81 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  GOEXPERIMENT: simd
+jobs:
+  code:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod, check-latest: true }
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./... && GOEXPERIMENT= go vet ./... && GOOS=js GOARCH=wasm go vet ./web
+      - run: GOEXPERIMENT= go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - run: GOEXPERIMENT= go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - run: go test -race ./...
+      - name: Without vector instructions
+        run: GOEXPERIMENT= go test ./internal/model ./internal/server
+      - name: In a browser's engine
+        run: |
+          GOOS=js GOARCH=wasm go test -c -o model.wasm ./internal/model
+          env -i HOME="$HOME" PATH="$PATH" node --stack-size=8192 "$(go env GOROOT)/lib/wasm/wasm_exec_node.js" model.wasm -test.v
+      - run: go test ./internal/tokenizer -fuzz ThereAndBack -fuzztime 20s
+
+  arm:
+    name: on an ARM processor
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod, check-latest: true }
+      - run: go test ./...
+
+  model:
+    name: with the real model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod, check-latest: true }
+      - uses: actions/cache@v4
+        with: { path: model, key: smollm2-135m-q41 }
+      - run: go build -o receipt-please . && ./receipt-please fetch --folder model
+      - name: Cut texts into the same tokens as llama.cpp
+        run: MODEL=$PWD/model/SmolLM2-135M-Instruct.Q4_1.gguf go test ./internal/tokenizer -v -run Llama
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - name: Come as close to exact arithmetic as llama.cpp
+        run: |
+          pip install --quiet numpy llama-cpp-python
+          python compare/compare.py ./receipt-please model/SmolLM2-135M-Instruct.Q4_1.gguf
+      - name: Answer a program that was written for OpenAI
+        run: |
+          pip install --quiet openai
+          ./receipt-please --folder model & 
+          for i in $(seq 60); do curl -sf localhost:8080/healthz && break; sleep 1; done
+          python compare/client.py
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -q -t receipt-please .
+      - name: Start it without a network, and ask it something
+        run: |
+          docker run -d --name server --network none receipt-please
+          docker run --rm --network container:server curlimages/curl -sf --retry 30 --retry-connrefused --retry-delay 1 localhost:8080/v1/chat/completions \
+            -d '{"messages":[{"role":"user","content":"What is the capital of France?"}],"max_tokens":20,"temperature":0}' | tee answer.json
+          grep -q '"receipt"' answer.json
