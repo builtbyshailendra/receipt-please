@@ -1,0 +1,4 @@
+/receipt-please
+*.test
+*.gguf
+*.prof
