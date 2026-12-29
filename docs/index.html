@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt, please</title>
+<meta name="description" content="A small LLM server that gives you a receipt with every answer: where the time went, who made you wait, and what would have changed that. Try it with a real model in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 1h10v14l-2-1.5L9.5 15 8 13.5 6.500 15 5 13.500 3 15z' fill='%23fff' stroke='%231d2740'/%3E%3Cpath d='M5 4.500h6M5 7h6M5 9.500h3' stroke='%231d2740'/%3E%3C/svg%3E">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Receipt, please</h1>
+  <p class="lead">When an AI takes twenty seconds to answer a simple question, nobody can tell you why. This LLM server can. Every answer comes with a receipt: where the time went, who made you wait, and what would have changed that.</p>
+  <p id="here" class="here" hidden></p>
+</header>
+
+<main>
+<section id="counter" aria-labelledby="counter-title">
+  <div class="top">
+    <h2 id="counter-title">Who had the machine?</h2>
+    <div class="choices" role="radiogroup" aria-label="Situation" id="scenes"></div>
+  </div>
+  <p id="story" class="story"></p>
+  <div class="desk">
+    <div class="board">
+      <div id="lanes" class="lanes"></div>
+      <p class="note">Each strip is one person's wait, from the question to the last word. Its colors show whose work the server did at that moment. A person's own work is dark, that of others is pale. <span id="small"></span></p>
+      <fieldset class="rules" id="rules">
+        <legend>Change the rules</legend>
+        <div class="rule"><span id="order-name">Whose turn is it?</span>
+          <div class="choices" role="radiogroup" aria-labelledby="order-name" id="order"></div></div>
+        <div class="rule"><span id="batch-name">Tokens in one step</span>
+          <div class="choices" role="radiogroup" aria-labelledby="batch-name" id="batch"></div></div>
+      </fieldset>
+    </div>
+    <div class="printer"><div class="slot"></div><div id="slip" class="slip" tabindex="0" role="region" aria-label="Receipt" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<section id="real" aria-labelledby="real-title">
+  <h2 id="real-title">Now with a real model, in this tab</h2>
+  <p id="real-text">What you see above is worked out by the server's own scheduler, with a formula for the time. Here is the whole server: it reads, it writes, and it makes people wait. Your browser downloads a small language model once (SmolLM2, 98 MB, from Hugging Face). Nothing that you type leaves your computer.</p>
+  <div class="start"><button id="load" class="go">Load the model</button><span id="progress" role="status"></span></div>
+  <div id="people" class="people" hidden></div>
+  <div id="live" class="desk" hidden>
+    <div class="board">
+      <div id="live-lanes" class="lanes"></div>
+      <div class="rules"><div class="rule"><span id="live-order-name">Whose turn is it?</span><div class="choices" role="radiogroup" aria-labelledby="live-order-name" id="live-order"></div></div></div>
+    </div>
+    <div class="printer"><div class="slot"></div><div id="live-slip" class="slip" tabindex="0" role="region" aria-label="Receipt" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<section id="proof" aria-labelledby="proof-title">
+  <h2 id="proof-title">Can you trust the receipt?</h2>
+  <p>A receipt says things like “without Ann's text, 8 seconds faster”. So I took the accused out and played the same traffic again, on the real model. <span id="proof-text"></span></p>
+  <div class="proof">
+    <figure><div id="scatter-replay"></div><figcaption><b>What the receipts say.</b> The server plays the traffic again in its head, without the accused.</figcaption></figure>
+    <figure><div id="scatter-simple"></div><figcaption><b>The obvious way.</b> Blame whoever was being served while you waited.</figcaption></figure>
+  </div>
+  <p id="proof-end"></p>
+</section>
+
+<section id="run" aria-labelledby="run-title">
+  <h2 id="run-title">Run it yourself</h2>
+  <pre class="code"><code>docker run -p 8080:8080 ghcr.io/builtbyshailendra/receipt-please</code></pre>
+  <p>Any program that can talk to OpenAI's chat API can talk to it. The model engine, the scheduler and the server are written from scratch in Go, without any library. <a href="https://github.com/builtbyshailendra/receipt-please">The code and all measurements are on GitHub.</a></p>
+</section>
+</main>
+<div id="tip" class="tip" hidden></div>
+<script src="scenes.js"></script>
+<script src="films.js"></script>
+<script src="proof.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
