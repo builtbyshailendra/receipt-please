@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Receipt, please</title>
 <meta name="description" content="A small LLM server that gives you a receipt with every answer: where the time went, who made you wait, and what would have changed that. Try it with a real model in your browser.">
+<meta property="og:title" content="Receipt, please">
+<meta property="og:description" content="An LLM server that gives you a receipt with every answer: where the time went, who made you wait, and what would have changed that.">
+<meta property="og:image" content="https://builtbyshailendra.github.io/receipt-please/page.png">
+<meta property="og:url" content="https://builtbyshailendra.github.io/receipt-please/">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 1h10v14l-2-1.5L9.5 15 8 13.5 6.500 15 5 13.500 3 15z' fill='%23fff' stroke='%231d2740'/%3E%3Cpath d='M5 4.500h6M5 7h6M5 9.500h3' stroke='%231d2740'/%3E%3C/svg%3E">
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -67,6 +72,7 @@
   <h2 id="run-title">Run it yourself</h2>
   <pre class="code"><code>docker run -p 8080:8080 ghcr.io/builtbyshailendra/receipt-please</code></pre>
   <p>Any program that can talk to OpenAI's chat API can talk to it. The model engine, the scheduler and the server are written from scratch in Go, without any library. <a href="https://github.com/builtbyshailendra/receipt-please">The code and all measurements are on GitHub.</a></p>
+  <p>Made by <a href="https://builtbyshailendra.github.io/">Shailendra Singh</a>.</p>
 </section>
 </main>
 <div id="tip" class="tip" hidden></div>
